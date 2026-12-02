@@ -258,7 +258,7 @@
   function block(d) {
     blocked = true; busy = true; pending = null;
     const agent = d.agent || 'AI 에이전트';
-    byId('gate-who').textContent = agent === '확인할 수 없는 접근' ? '접속 환경을 확인할 수 없어 이용을 제한합니다.' : agent === 'AI 에이전트' ? 'AI 에이전트의 접근이 감지되었습니다.' : `AI 에이전트(${agent})의 접근이 감지되었습니다.`;
+    byId('gate-who').textContent = agent === '확인할 수 없는 접근' ? '접속 환경을 확인할 수 없어 이용을 제한합니다.' : 'AI 에이전트의 접근이 감지되었습니다.';
     byId('gate-ref').textContent = d.ref ? '차단 번호 ' + d.ref : '';
     cookies.forEach(item => { item.disabled = true; item.classList.remove('opening'); });
     status.textContent = '이용이 제한되었습니다.';
