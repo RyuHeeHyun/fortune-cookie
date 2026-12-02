@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const CFG = { u: 'https://mdwyenpwgwqeflrymajh.supabase.co', k: 'sb_publishable_IwMgllWshhLDtttw6Olzew_S919a3Xg', f: 'rum_ingest', g: 'fortune_gate', a: 'fortune_appeal', max: 60 };
+  const CFG = { u: 'https://mdwyenpwgwqeflrymajh.supabase.co', k: 'sb_publishable_IwMgllWshhLDtttw6Olzew_S919a3Xg', f: 'rum_ingest', g: 'fortune_gate', a: 'fortune_appeal', m: 'fortune_report_miss', max: 60 };
   const HOOK = typeof window.__cv === 'function' ? window.__cv : null;
   const OFF = /[?&#]nosave\b/.test(location.search + location.hash);
   const now = () => performance.now(), t0 = now();
@@ -638,6 +638,13 @@
     const id = ev.detail && ev.detail.id;
     await whenEnv(); await sleep(200);
     tell(id, await ask('draw', !envSent));
+  });
+  document.addEventListener('fc:report', async ev => {
+    const d = ev.detail || {};
+    try {
+      const res = await fetch(RPC(CFG.m), { method: 'POST', body: new URLSearchParams({ p: JSON.stringify({ session_id: SESSION, ref: String(d.ref || ''), agent: String(d.agent || '') }) }) });
+      tell('report', res.ok ? await res.json() : { ok: false });
+    } catch (e) { tell('report', { ok: false }); }
   });
   document.addEventListener('fc:appeal', async () => {
     try {

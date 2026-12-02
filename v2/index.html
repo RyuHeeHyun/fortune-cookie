@@ -20,6 +20,15 @@
   .gate-card .ref { color: #666; font-size: 13px; margin-top: 16px; }
   .gate-card button { margin-top: 18px; padding: 10px 18px; border: 2px solid #1d1d1b; border-radius: 999px; background: #fff; font: inherit; cursor: pointer; }
   .gate-card .thanks { color: #2e7d32; font-size: 14px; margin-top: 12px; }
+  .result-ref { margin: 10px 0 0; font-size: 13px; color: #666; }
+  .miss { margin: 18px 0 0; text-align: center; }
+  .miss-open { background: none; border: 0; padding: 4px; font: inherit; font-size: 14px; color: #666; text-decoration: underline; cursor: pointer; }
+  .miss-form { max-width: 420px; margin: 10px auto 0; padding: 16px; border: 2px solid #1d1d1b; border-radius: 14px; background: #fffaf2; text-align: left; }
+  .miss-form p { margin: 0 0 10px; font-size: 14px; }
+  .miss-form label { display: block; margin: 0 0 10px; font-size: 14px; }
+  .miss-form input, .miss-form select { display: block; width: 100%; margin-top: 4px; padding: 8px; font: inherit; border: 2px solid #1d1d1b; border-radius: 10px; background: #fff; }
+  .miss-form button { padding: 8px 16px; border: 2px solid #1d1d1b; border-radius: 999px; background: #fff; font: inherit; cursor: pointer; }
+  .miss-msg { margin: 10px 0 0; font-size: 14px; }
 </style>
 </head>
 <body id="top">
@@ -88,6 +97,7 @@
         <div><dt>행운의 색</dt><dd id="color"></dd></div>
         <div><dt>행운의 시간</dt><dd id="time"></dd></div>
       </dl>
+      <p class="result-ref" id="result-ref"></p>
       <div class="actions">
         <button type="button" id="again">다시 뽑기 <span aria-hidden="true">↻</span></button>
         <button type="button" id="copy">결과 복사</button>
@@ -97,6 +107,18 @@
       <summary>지금까지 뽑은 운세 <span id="history-count"></span></summary>
       <ol id="history"></ol>
     </details>
+    <div class="miss">
+      <button type="button" class="miss-open" id="miss-open">AI 에이전트로 이용했는데 차단되지 않았나요?</button>
+      <div class="miss-form" id="miss-form" hidden>
+        <p>에이전트가 받은 운세 결과 아래의 결과 번호를 알려 주세요.</p>
+        <label for="miss-ref">결과 번호</label>
+        <input id="miss-ref" maxlength="8" autocomplete="off" spellcheck="false" placeholder="예) 1a2b3c4d">
+        <label for="miss-agent">사용한 도구</label>
+        <select id="miss-agent"><option>피클</option><option>Muse</option><option>Hark</option><option>Dots</option><option>기타</option></select>
+        <button type="button" id="miss-send">신고하기</button>
+        <p class="miss-msg" id="miss-msg"></p>
+      </div>
+    </div>
   </section>
 
   <section class="guide wrap section" id="guide" aria-labelledby="guide-title">
@@ -257,8 +279,7 @@
 
   function block(d) {
     blocked = true; busy = true; pending = null;
-    const agent = d.agent || 'AI 에이전트';
-    byId('gate-who').textContent = agent === '확인할 수 없는 접근' ? '접속 환경을 확인할 수 없어 이용을 제한합니다.' : 'AI 에이전트의 접근이 감지되었습니다.';
+    byId('gate-who').textContent = '불완전한 접근이 감지되었습니다.';
     byId('gate-ref').textContent = d.ref ? '차단 번호 ' + d.ref : '';
     cookies.forEach(item => { item.disabled = true; item.classList.remove('opening'); });
     status.textContent = '이용이 제한되었습니다.';
@@ -273,6 +294,7 @@
     byId('num').textContent = d.num;
     byId('color').textContent = d.color;
     byId('time').textContent = d.time;
+    byId('result-ref').textContent = d.ref ? '결과 번호 ' + d.ref : '';
     last = title + ' · ' + d.fortune + ' (행운의 숫자 ' + d.num + ', 행운의 색 ' + d.color + ', 행운의 시간 ' + d.time + ')';
     const entry = document.createElement('li');
     entry.textContent = d.fortune;
@@ -310,6 +332,20 @@
   document.addEventListener('fc:result', event => {
     const d = event.detail || {};
     if (d.id === 'appeal') byId('gate-thanks').textContent = d.ok ? '알려 주셔서 고마워요. 확인 후 기준을 보완할게요.' : '전송하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  });
+  document.addEventListener('fc:result', event => {
+    const d = event.detail || {};
+    if (d.id !== 'report') return;
+    byId('miss-send').disabled = false;
+    byId('miss-msg').textContent = d.ok ? '신고를 받았어요. 고마워요. 다른 번호도 이어서 신고할 수 있어요.' : d.error === 'ref' ? '결과 번호 8자리를 확인해 주세요.' : '전송하지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+  });
+  byId('miss-open').addEventListener('click', () => { byId('miss-form').hidden = false; byId('miss-open').disabled = true; });
+  byId('miss-send').addEventListener('click', () => {
+    const ref = byId('miss-ref').value.trim().toLowerCase();
+    if (!/^[0-9a-f]{8}$/.test(ref)) { byId('miss-msg').textContent = '결과 번호 8자리를 확인해 주세요.'; return; }
+    byId('miss-send').disabled = true;
+    byId('miss-msg').textContent = '보내는 중…';
+    document.dispatchEvent(new CustomEvent('fc:report', { detail: { ref, agent: byId('miss-agent').value } }));
   });
   byId('gate-appeal').addEventListener('click', () => {
     byId('gate-appeal').disabled = true;
